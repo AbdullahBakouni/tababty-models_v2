@@ -1,0 +1,51 @@
+# services:
+#   api:
+#     build: .
+#     container_name: transliteration-api
+#     ports:
+#       - "5000:5000"
+#     env_file:
+#       - .env
+#     depends_on:
+#       - redis
+#     restart: unless-stopped
+
+#   redis:
+#     image: redis:7
+#     container_name: redis-cache
+#     ports:
+#       - "6379:6379"
+#     command: redis-server --save 60 1 --loglevel warning
+#     restart: unless-stopped
+
+services:
+  # We use the variable for the service name strictly if you want,
+  # but standard practice is to keep the service name static ('redis_service')
+  # and use the variable for the container_name and hostname.
+  redis_service:
+    image: redis:7-alpine
+    # Sets the container name to 'redis' based on your .env
+    container_name: ${REDIS_HOST}
+    # Sets the internal hostname to 'redis' so other containers can reach it via ping redis
+    hostname: ${REDIS_HOST}
+    restart: always
+    ports:
+      # Maps host port 6379 to container port 6379 (defined in .env)
+      - "${REDIS_PORT}:6379"
+    volumes:
+      - ./redis_data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - redis_net
+
+    # OPTIONAL: Pass these variables into the container environment.
+    # Note: The official Redis image does not use these to configure itself
+    # (it always has DBs 0-15 available), but having them here can be useful
+    # for debugging or if you attach scripts to this container.
+    environment:
+      - REDIS_DB=${REDIS_DB}
+      - CACHE_DEFAULT_TIMEOUT=${CACHE_DEFAULT_TIMEOUT}
+
+networks:
+  redis_net:
+    driver: bridge
